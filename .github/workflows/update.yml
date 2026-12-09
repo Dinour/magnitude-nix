@@ -1,0 +1,74 @@
+name: Update Magnitude
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily at 06:00 UTC
+  workflow_dispatch: # manual trigger
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # update.sh pins sources.json to the latest stable upstream release.
+      - name: Pin latest release
+        id: pin
+        run: |
+          before=$(jq -r .version sources.json)
+          bash update.sh
+          after=$(jq -r .version sources.json)
+          echo "version=$after" >> "$GITHUB_OUTPUT"
+          echo "tag=$(jq -r .tag sources.json)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- sources.json; then
+            echo "Already at $before"
+          else
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+            echo "Updating $before -> $after"
+          fi
+
+      - uses: cachix/install-nix-action@v31
+        if: steps.pin.outputs.updated == 'true'
+
+      # Build and run the new version before anything lands on main.
+      - name: Build and verify
+        if: steps.pin.outputs.updated == 'true'
+        env:
+          VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          nix build .#magnitude --print-out-paths
+          test "$(./result/bin/magnitude --version)" = "$VERSION"
+
+      - name: Commit and push
+        if: steps.pin.outputs.updated == 'true'
+        env:
+          VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add sources.json
+          git commit -m "update magnitude to $VERSION"
+          git push
+
+      - name: Create release
+        if: steps.pin.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pin.outputs.version }}
+          UPSTREAM_TAG: ${{ steps.pin.outputs.tag }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists, skipping"
+            exit 0
+          fi
+          body=$(gh release view "$UPSTREAM_TAG" -R magnitudedev/magnitude --json body -q .body || true)
+          {
+            echo "Auto-updated Magnitude to $VERSION"
+            if [ -n "$body" ]; then
+              printf '\n## Upstream changelog\n\n%s\n' "$body"
+            fi
+          } > notes.md
+          gh release create "v$VERSION" --title "Magnitude $VERSION" --notes-file notes.md --latest

@@ -56,6 +56,12 @@ NVIDIA GPUs need `hardware.nvidia` configured as usual. No CUDA toolkit required
 
 ## Updating
 
+A GitHub Action checks upstream every day. When a new stable release exists it
+pins it in `sources.json`, builds and runs it, then commits and tags a release
+here. Consumers only need `nix flake update magnitude-nix`.
+
+By hand:
+
 ```sh
 ./update.sh            # latest stable release
 ./update.sh 0.3.23     # a given version
