@@ -1,15 +1,15 @@
 {
-  "version": "0.3.25",
-  "tag": "@magnitudedev/cli@0.3.25",
-  "nativeBuild": "0.1.0+src.e7f0e4a25834455a2b2d2360",
+  "version": "0.3.27",
+  "tag": "@magnitudedev/cli@0.3.27",
+  "nativeBuild": "0.1.0+src.e2fdfb09c0358f1894667fa3",
   "x86_64-linux": {
     "cli": {
       "file": "magnitude-cli-only-linux-x64-gnu.tar.gz",
-      "sha256": "bba88754f4fb0b35defea16105926ad88f61c605381f839ef4c44674efc703ce"
+      "sha256": "0309818de1007d01acd0b64156796a5058b838fba46ad654b5691705bbf410e0"
     },
     "engine": {
       "file": "magnitude-icn-base-linux-x64-gnu.tar.gz",
-      "sha256": "b8dab975dd124efd9a1152e6b9232c0dc7591e4b87f64cec1ae1603a443709e3"
+      "sha256": "786515ae60e0d88f8b68cf758164f96ccbc36a5c3a4b3131a5b05e34da3c9ec3"
     }
   }
 }
